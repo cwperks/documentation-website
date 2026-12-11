@@ -138,8 +138,25 @@ sudo env OPENSEARCH_INITIAL_ADMIN_PASSWORD=<custom-admin-password> dpkg -i opens
 ```
 {% include copy.html %}
 
+## Try hybrid post-quantum TLS
+
+The demo configuration in OpenSearch 3.10.1 can negotiate the hybrid key exchange group `X25519MLKEM768` when OpenSearch uses the bundled Eclipse Temurin JDK with SunJSSE and the client supports the group. This TLS 1.3 group combines X25519 and ML-KEM-768 to establish the session keys. The demo's existing RSA certificates still authenticate the connection. This example is for local testing with the public demo credentials.
+
+Start a local OpenSearch node with the demo configuration. From the installation directory, run the following command using OpenSSL 3.5 or later. If OpenSearch is running in Docker, copy `/usr/share/opensearch/config/root-ca.pem` from the container and use its local path with `-CAfile`.
+
+```bash
+openssl s_client -connect localhost:9200 -servername localhost \
+  -verify_hostname localhost -verify_return_error -CAfile config/root-ca.pem \
+  -tls1_3 -groups X25519MLKEM768 -brief </dev/null
+```
+{% include copy.html %}
+
+Check that certificate verification succeeds and that the negotiated group is `X25519MLKEM768`. The command offers only that group for this test connection. With the default SunJSSE settings, other clients can still negotiate a classical group when that is what both peers support.
+
+Support depends on the Java runtime and TLS provider. If you use a different Java installation, verify the negotiated group on that installation. For more information, see [Java compatibility]({{site.url}}{{site.baseurl}}/install-and-configure/install-opensearch/index/#java-compatibility) and [Configuring TLS certificates]({{site.url}}{{site.baseurl}}/security/configuration/tls/).
+
 ## Local distribution
 
-If you are building a local distribution, refer to [DEVELOPER_GUIDE.md](https://github.com/opensearch-project/security/blob/main/DEVELOPER_GUIDE.md) for instructions on building a local binary for the Security plugin.
+If you are building a local distribution, refer to [DEVELOPER_GUIDE.md](https://github.com/opensearch-project/security/blob/main/docs/DEVELOPER_GUIDE.md) for instructions on building a local binary for the Security plugin.
 
 For OpenSearch 2.12 or later, make sure that you set a strong password before installation.
